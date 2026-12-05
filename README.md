@@ -71,14 +71,13 @@ The trained model is served through a **FastAPI** REST API, and two separate cli
 
 ---
 
-## 📊 Results
+## 📊 Model Evaluation
 
-| Model | R² Score | RMSE (PKR) |
-|---|---|---|
-| Linear Regression | _add value_ | _add value_ |
-| Random Forest | _add value_ | _add value_ |
+Two models are trained on the same 80/20 split and compared using **R² score** and **RMSE**:
+- **Linear Regression** as a simple baseline
+- **Random Forest Regressor** with 100 trees
 
-Random Forest was selected as the final model. *(Update this line if Linear Regression scored higher.)*
+The training script prints both scores and automatically saves whichever model performs better, so the API always serves the best model.
 
 ---
 
