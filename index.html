@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pakistan House Price Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green: #1a6b3c; --green-light: #228b4e; --gold: #c9a84c;
+      --gold-light: #e2c074; --cream: #f7f3ec; --text: #1c2b20;
+      --muted: #6b7e70; --white: #ffffff; --card-bg: #ffffff;
+      --border: #d8e4db; --shadow: 0 8px 40px rgba(15,30,21,0.10);
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse 80% 60% at 10% 0%, rgba(26,107,60,0.07) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 90% 100%, rgba(201,168,76,0.08) 0%, transparent 60%); pointer-events: none; z-index: 0; }
+    header { position: relative; z-index: 1; background: var(--green); color: var(--white); padding: 48px 24px 40px; text-align: center; overflow: hidden; }
+    header::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 40px; background: var(--cream); clip-path: ellipse(55% 100% at 50% 100%); }
+    .flag-stripe { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--green) 20%, var(--white) 20%, var(--white) 25%, var(--gold) 25%); }
+    .header-icon { font-size: 3rem; margin-bottom: 12px; display: block; animation: float 3s ease-in-out infinite; }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    header h1 { font-family: 'Playfair Display', serif; font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 900; letter-spacing: -0.5px; }
+    header h1 span { color: var(--gold-light); }
+    header p { margin-top: 10px; font-size: 1rem; opacity: 0.8; font-weight: 300; }
+    main { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 40px 20px 60px; }
+    .card { background: var(--card-bg); border-radius: 20px; box-shadow: var(--shadow); padding: 40px; border: 1px solid var(--border); animation: slideUp 0.6s ease both; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    .card-title { font-family: 'Playfair Display', serif; font-size: 1.3rem; color: var(--green); margin-bottom: 28px; padding-bottom: 14px; border-bottom: 2px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .card-title::before { content: ''; display: inline-block; width: 6px; height: 22px; background: var(--gold); border-radius: 3px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .full-width { grid-column: 1 / -1; }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    label { font-size: 0.82rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    input, select { width: 100%; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 0.97rem; color: var(--text); background: #fafcfb; transition: border-color 0.2s, box-shadow 0.2s; outline: none; appearance: none; }
+    input:focus, select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(26,107,60,0.10); background: var(--white); }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7e70' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 38px; cursor: pointer; }
+    select:disabled { opacity: 0.5; cursor: not-allowed; }
+    .hint { font-size: 0.78rem; margin-top: 2px; }
+    .hint.info  { color: var(--muted); }
+    .hint.area  { color: var(--green); font-weight: 500; background: #edf7f1; padding: 7px 12px; border-radius: 8px; border-left: 3px solid var(--green); display: none; }
+    .hint.warn  { color: #b35900; }
+    .btn-predict { margin-top: 28px; width: 100%; padding: 16px; background: linear-gradient(135deg, var(--green), var(--green-light)); color: var(--white); border: none; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: 1.05rem; font-weight: 500; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .btn-predict:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(26,107,60,0.30); }
+    .btn-predict:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+    .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.4); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .result-card { margin-top: 28px; border-radius: 16px; padding: 28px 32px; display: none; animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both; }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+    .result-card.success { background: linear-gradient(135deg, #e8f5ee, #f0faf4); border: 1.5px solid #a8d8b9; }
+    .result-card.error { background: #fff5f5; border: 1.5px solid #ffb3b3; }
+    .result-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 500; margin-bottom: 6px; }
+    .result-price { font-family: 'Playfair Display', serif; font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 900; color: var(--green); }
+    .result-crore { margin-top: 6px; font-size: 0.95rem; color: var(--muted); }
+    .result-crore strong { color: var(--gold); }
+    .result-icon { font-size: 2rem; margin-bottom: 10px; }
+    .error-msg { color: #c0392b; font-size: 0.95rem; }
+    .info-strip { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .info-box { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center; }
+    .info-box .num { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--green); font-weight: 700; }
+    .info-box .lbl { font-size: 0.75rem; color: var(--muted); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.05em; }
+    footer { position: relative; z-index: 1; text-align: center; padding: 20px; font-size: 0.8rem; color: var(--muted); }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } .full-width { grid-column: 1; } .card { padding: 24px 18px; } .info-strip { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="flag-stripe"></div>
+  <span class="header-icon">🏠</span>
+  <h1>Pakistan House <span>Price Predictor</span></h1>
+  <p>AI-powered real estate valuation for Pakistani properties</p>
+</header>
+
+<main>
+  <div class="info-strip" style="margin-bottom:28px;">
+    <div class="info-box"><div class="num">120K+</div><div class="lbl">Properties Trained</div></div>
+    <div class="info-box"><div class="num">81%</div><div class="lbl">Model Accuracy</div></div>
+    <div class="info-box"><div class="num">5 Cities</div><div class="lbl">Covered</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Enter Property Details</div>
+    <div class="form-grid">
+
+      <div class="field">
+        <label>City</label>
+        <select id="city" onchange="updateLocations()">
+          <option value="">Select City</option>
+          <option>Islamabad</option>
+          <option>Lahore</option>
+          <option>Karachi</option>
+          <option>Rawalpindi</option>
+          <option>Faisalabad</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Property Type</label>
+        <select id="property_type" onchange="updateAreaHint()">
+          <option value="">Select Type</option>
+          <option>House</option>
+          <option>Flat</option>
+          <option>Penthouse</option>
+          <option>Farm House</option>
+          <option>Room</option>
+        </select>
+      </div>
+
+      <div class="field full-width">
+        <label>Location / Area</label>
+        <select id="location" disabled>
+          <option value="">-- Select City First --</option>
+        </select>
+        <div class="hint info" id="locationHint">⬆️ Select a city first to see its locations</div>
+      </div>
+
+      <div class="field">
+        <label>Bedrooms</label>
+        <input type="number" id="bedrooms" placeholder="e.g. 3" min="1" max="10"/>
+      </div>
+
+      <div class="field">
+        <label>Bathrooms</label>
+        <input type="number" id="baths" placeholder="e.g. 2" min="1" max="10"/>
+      </div>
+
+      <div class="field full-width">
+        <label>Total Area (Square Feet)</label>
+        <input type="number" id="total_area" placeholder="Select property type first" min="100" max="50000" oninput="validateArea()"/>
+        <div class="hint area" id="areaHint"></div>
+        <div class="hint warn" id="areaWarn" style="display:none"></div>
+      </div>
+
+    </div>
+
+    <button class="btn-predict" id="predictBtn" onclick="predictPrice()">
+      <div class="spinner" id="spinner"></div>
+      <span id="btnText">🔍 Predict House Price</span>
+    </button>
+
+    <div class="result-card" id="resultCard">
+      <div class="result-icon" id="resultIcon"></div>
+      <div class="result-label" id="resultLabel"></div>
+      <div class="result-price" id="resultPrice"></div>
+      <div class="result-crore" id="resultCrore"></div>
+      <div class="error-msg" id="errorMsg"></div>
+    </div>
+  </div>
+
+  <div class="info-strip">
+    <div class="info-box"><div class="num">🌲</div><div class="lbl">Random Forest Model</div></div>
+    <div class="info-box"><div class="num">PKR</div><div class="lbl">Price in Rupees</div></div>
+    <div class="info-box"><div class="num">⚡</div><div class="lbl">Instant Prediction</div></div>
+  </div>
+</main>
+
+<footer>Pakistan House Price Predictor &mdash; ML Semester Project &mdash; Powered by FastAPI & Random Forest</footer>
+
+<script>
+
+// ── Area ranges from actual dataset (min, max, common range) ──
+const areaRanges = {
+  "House":     { min: 272,  max: 49822, low: 1361,  high: 5445,  example: "e.g. 1000 - 5000 sq ft",  icon: "🏠" },
+  "Flat":      { min: 272,  max: 49822, low: 5990,  high: 15791, example: "e.g. 600 - 2000 sq ft",   icon: "🏢" },
+  "Penthouse": { min: 817,  max: 48461, low: 5309,  high: 26136, example: "e.g. 2000 - 8000 sq ft",  icon: "🏙️" },
+  "Farm House":{ min: 817,  max: 49005, low: 10890, high: 32670, example: "e.g. 5000 - 20000 sq ft", icon: "🌿" },
+  "Room":      { min: 272,  max: 35120, low: 1634,  high: 5921,  example: "e.g. 200 - 800 sq ft",    icon: "🚪" }
+};
+
+// ── City-wise locations ──
+const cityLocations = {
+  "Islamabad": ["12th Avenue","7th Avenue","9th Avenue","AGHOSH","Abdullah Garden","Agro Farming Scheme","Ahmed Town","Airline Avenue","Airport Enclave","B-17","Bahria Town","Bani Gala","Bhara kahu","Blue Area","Burma Town","C-18","C-19","CBR Town","Capital Enclave","Chak Shahzad","Chattar","Chirah","D-12","D-13","D-14","D-17","D-18","DHA Defence","Diplomatic Enclave","E-11","E-12","E-14","E-16","E-18","E-7","Emaar Canyon Views","Embassy Road","F-10","F-11","F-15","F-17","F-6","F-7","F-8","F-9","FECHS","Faisal Town - F-18","Frash Town","G-10","G-11","G-12","G-13","G-14","G-15","G-16","G-5","G-6","G-7","G-8","G-9","GT Road","Garden Town","Ghauri Town","Golra Mor","Golra Road","Green Avenue","Gulberg","H-11","H-12","H-13","H-15","H-9","I-10","I-11","I-12","I-13","I-14","I-16","I-8","I-9","IJP Road","Iqbal Town","Islamabad Expressway","Islamabad Highway","Jinnah Avenue","Judicial Town","Kahuta Road","Kashmir Highway","Khanna Pul","Koral Town","Korang Town","Kuri Road","Lehtarar Road","Madina Town","Margalla Town","Model Town","Mumtaz City","Murree Road","Naval Anchorage","New Shakrial","OPF Valley","Others","PWD Housing Scheme","Pakistan Town","Park Road","Park View City","Pir Sohawa","Rawal Enclave","Rawal Town","River Garden","Sangjani","Shah Allah Ditta","Shaheen Town","Shehzad Town","Sihala","Soan Garden","Spring Valley","Tarlai","Tarnol","Top City 1","University Town","Wapda Town","Zaraj Housing Scheme","Zero Point","Zone 5"],
+  "Lahore": ["AWT Army Welfare Trust","Al Rehman Garden","Allama Iqbal Town","Askari","Bahria Orchard","Bahria Town","BOR - Board of Revenue Housing Society","Canal Garden","Canal View","Cantt","Cavalry Ground","Central Park Housing Scheme","Chinar Bagh","DHA 11 Rahbar","DHA City","DHA Defence","Defence Road","Divine Gardens","EME Society","Eden","Eden Avenue Extension","Eden Park","Faisal Town","Garden Town","Gulberg","Gulshan-e-Ravi","Johar Town","Jubilee Town","Kahna","LDA Avenue","LDA City","Lake City","Mall Road","Model Town","Mozang","Multan Road","Muslim Town","NFC 1","NFC 2","Nawab Town","New Muslim Town","OPF Housing Scheme","PAF Colony","PAF Society","Paragon City","Park View Villas","Punjab University Employees Society","Raiwind Road","Ring Road","Samanabad","Shadman 1","Shadman 2","Shalimar Town","State Life Housing Society","Township","Tricon Village","Upper Mall","Valencia Housing Society","Walled City","Wapda Town","Youhanabad","Zaitoon - New Lahore City","Zaman Park"],
+  "Karachi": ["APP Employees Co-operative Housing Society","ASF Housing Scheme","ASF Tower","Bahria Town Karachi","Bath Island","BMCHS","Cantt","Civil Lines","Clifton","DHA City Karachi","DHA Defence","Federal B Area","Gadap Town","Garden West","Gizri","Gulistan-e-Jauhar","Gulshan-e-Iqbal Town","Gulshan-e-Malir","Jamshed Town","KDA Scheme 1","Korangi","Landhi","Liaquatabad","Malir","Manzoor Colony","Nazimabad","Naya Nazimabad","North Karachi","North Nazimabad","Old Clifton","Orangi Town","Others","PAF Housing Scheme","Qayyumabad","Saddar Town","Scheme 33","Scheme 45","Shah Faisal Town","Shahra-e-Faisal","Stadium Road","Super Highway","Tariq Road","University Road","Zamzama"],
+  "Rawalpindi": ["Abdullah City","Adiala Road","Air Force Housing Society","Airport Housing Society","Askari 1","Askari 2","Askari 3","Askari 4","Askari 5","Askari 7","Askari 9","Askari 10","Askari 11","Askari 12","Askari 13","Askari 14","Askari 15","Bahria Town Rawalpindi","Cantt","Capital Smart City","Chaklala","Chaklala Scheme","Chakri Road","Civil Lines","College Road","Defence Colony","Defence Road","Dhamyal Road","Faizabad","Fazaia Colony","GT Road","Ghauri Town","Gulraiz Housing Scheme","Gulshan Abad","Gulshan-e-Iqbal","Islamabad Highway","Judicial Colony","Kahuta","Lalazar","Lalazar 2","Liaquat Colony","Mall Road","Media Town","Morgah","Murree Road","Muslim Town","Naseerabad","Others","Peshawar Road","Pindora","Pir Wadhai","Qasimabad","Race Course","Range Road","Rawal Road","Rawat","Saddar","Satellite Town","Shaheen Town","Shams Abad","Taj Residencia","Tench Bhata","Westridge"],
+  "Faisalabad": ["204 Chak Road","Abdullah City","Canal Garden","Canal Road","Citi Housing Society","Civil Lines","D Ground","D Type Colony","Eden Valley","FDA City","Faisal Town","Gulberg","Gulshan Colony","Ideal Town","Iqbal Town","Jail Road","Jaranwala Road","Jhang Road","Jinnah Colony","Johar Colony","Kohinoor City","Kohinoor Town","Lalazar","Madina Town","Millat Road","Millat Town","Model Town","Motorway City","Muslim Town","Nazimabad","New Garden Town","Nishatabad","Others","Peoples Colony No 1","Peoples Colony No 2","Rachna Town","Samanabad","Satellite Town","Satiana Road","Shadman Colony","Susan Road","University Town","Wapda City","Wapda Town"]
+};
+
+// ── Update area hint when property type changes ──
+function updateAreaHint() {
+  const type = document.getElementById('property_type').value;
+  const areaInput = document.getElementById('total_area');
+  const areaHint = document.getElementById('areaHint');
+  const areaWarn = document.getElementById('areaWarn');
+
+  areaWarn.style.display = 'none';
+
+  if (!type || !areaRanges[type]) {
+    areaHint.style.display = 'none';
+    areaInput.placeholder = 'Select property type first';
+    return;
+  }
+
+  const r = areaRanges[type];
+  areaHint.style.display = 'block';
+  areaHint.innerHTML = `${r.icon} <strong>${type} Area Range:</strong> Common: ${r.low.toLocaleString()} – ${r.high.toLocaleString()} sq ft &nbsp;|&nbsp; Min: ${r.min.toLocaleString()} &nbsp;|&nbsp; Max: ${r.max.toLocaleString()} &nbsp;&nbsp; <em style="opacity:0.7">(${r.example})</em>`;
+  areaInput.placeholder = r.example;
+
+  // Revalidate if already typed
+  validateArea();
+}
+
+// ── Warn if area is outside realistic range ──
+function validateArea() {
+  const type = document.getElementById('property_type').value;
+  const area = parseFloat(document.getElementById('total_area').value);
+  const areaWarn = document.getElementById('areaWarn');
+
+  if (!type || !area || !areaRanges[type]) {
+    areaWarn.style.display = 'none';
+    return;
+  }
+
+  const r = areaRanges[type];
+  if (area < r.min) {
+    areaWarn.style.display = 'block';
+    areaWarn.innerText = `⚠️ Too small! Minimum for ${type} is ${r.min.toLocaleString()} sq ft`;
+  } else if (area > r.max) {
+    areaWarn.style.display = 'block';
+    areaWarn.innerText = `⚠️ Too large! Maximum for ${type} is ${r.max.toLocaleString()} sq ft`;
+  } else {
+    areaWarn.style.display = 'none';
+  }
+}
+
+// ── Update locations when city changes ──
+function updateLocations() {
+  const city = document.getElementById('city').value;
+  const locationSelect = document.getElementById('location');
+  const hint = document.getElementById('locationHint');
+
+  locationSelect.innerHTML = '<option value="">Select Location</option>';
+
+  if (!city) {
+    locationSelect.disabled = true;
+    hint.style.display = 'block';
+    hint.innerText = '⬆️ Select a city first to see its locations';
+    return;
+  }
+
+  locationSelect.disabled = false;
+  hint.style.display = 'none';
+
+  (cityLocations[city] || []).forEach(loc => {
+    const opt = document.createElement('option');
+    opt.value = loc;
+    opt.textContent = loc;
+    locationSelect.appendChild(opt);
+  });
+}
+
+// ── Predict ──
+async function predictPrice() {
+  const city          = document.getElementById('city').value;
+  const property_type = document.getElementById('property_type').value;
+  const location      = document.getElementById('location').value;
+  const bedrooms      = document.getElementById('bedrooms').value;
+  const baths         = document.getElementById('baths').value;
+  const Total_Area    = document.getElementById('total_area').value;
+
+  if (!city || !property_type || !location || !bedrooms || !baths || !Total_Area) {
+    showError('⚠️ Please fill in all fields before predicting!');
+    return;
+  }
+
+  setLoading(true);
+  hideResult();
+
+  try {
+    const response = await fetch('http://127.0.0.1:8000/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        property_type, location, city,
+        baths: parseInt(baths),
+        bedrooms: parseInt(bedrooms),
+        Total_Area: parseFloat(Total_Area)
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.status === 'success') {
+      const price = data.price_numeric;
+      document.getElementById('resultCard').className = 'result-card success';
+      document.getElementById('resultIcon').innerText = '🎉';
+      document.getElementById('resultLabel').innerText = 'Estimated Property Value';
+      document.getElementById('resultPrice').innerText = data.predicted_price;
+      document.getElementById('resultCrore').innerHTML = price >= 10000000
+        ? `Approximately <strong>${(price/10000000).toFixed(2)} Crore PKR</strong>`
+        : `Approximately <strong>${(price/100000).toFixed(1)} Lac PKR</strong>`;
+      document.getElementById('errorMsg').innerText = '';
+      document.getElementById('resultCard').style.display = 'block';
+    } else {
+      showError('❌ ' + (data.message || 'Prediction failed. Try different inputs.'));
+    }
+  } catch (err) {
+    showError('❌ Cannot connect to server. Make sure app.py is running on port 8000.');
+  }
+
+  setLoading(false);
+}
+
+function showError(msg) {
+  document.getElementById('resultCard').className = 'result-card error';
+  document.getElementById('resultIcon').innerText = '⚠️';
+  document.getElementById('resultLabel').innerText = 'Error';
+  document.getElementById('resultPrice').innerText = '';
+  document.getElementById('resultCrore').innerText = '';
+  document.getElementById('errorMsg').innerText = msg;
+  document.getElementById('resultCard').style.display = 'block';
+}
+
+function hideResult() { document.getElementById('resultCard').style.display = 'none'; }
+
+function setLoading(loading) {
+  document.getElementById('predictBtn').disabled = loading;
+  document.getElementById('spinner').style.display = loading ? 'block' : 'none';
+  document.getElementById('btnText').innerText = loading ? 'Predicting...' : '🔍 Predict House Price';
+}
+</script>
+</body>
+</html>

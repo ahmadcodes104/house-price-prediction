@@ -1,0 +1,16 @@
+# Trained model files (model.pkl is ~200 MB, over GitHub's 100 MB limit)
+# Recreate them by running: python PAKhouseML.py
+*.pkl
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+env/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
